@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trái tim & Thanh Loading</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    height: 100vh;
+    background-image: url("sky.png"); /* Ảnh nền bầu trời */
+    background-size: cover;
+    background-position: center;
+    font-family: "Segoe UI", sans-serif;
+  }
+
+.cloud {
+    position: absolute;
+    background-repeat: no-repeat;
+    background-size: contain;
+    animation: moveCloud linear infinite;
+    opacity: 0.9;
+    z-index: 1;
+  }
+
+  @keyframes moveCloud {
+    from { transform: translateX(-300px); }
+    to { transform: translateX(120vw); }
+  }
+
+  
+
+  /* Hộp nhập tên */
+  .name-box {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 20px 40px;
+    border: 4px solid hotpink;
+    border-radius: 15px;
+    background-color: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 0 15px rgba(195, 6, 101, 0.867);
+    animation: fadeIn 1s ease-in-out;
+    z-index: 10;
+    backdrop-filter: blur(6px);
+    transition:
+      width 0.8s cubic-bezier(0.25, 1, 0.3, 1),
+      height 0.8s cubic-bezier(0.25, 1, 0.3, 1),
+      border-radius 0.8s ease,
+      padding 0.8s ease,
+      opacity 0.8s ease;
+  }
+
+  .name-box label {
+    font-weight: bold;
+    color: deeppink;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  .name-box input {
+    border: 2px solid pink;
+    border-radius: 8px;
+    padding: 6px 10px;
+    outline: none;
+    font-size: 16px;
+  }
+
+  /* Trái tim */
+  .heart-icon {
+    width: 100px;
+    height: 80px;
+    cursor: pointer;
+    transition: transform 0.3s;
+  }
+
+  .heart-icon:hover {
+    transform: scale(1.05);
+  }
+
+  .heart-outline {
+    fill: none;
+    stroke: hotpink;
+    stroke-width: 20;
+  }
+
+  #heart-full {
+    fill: hotpink;
+    opacity: 0;
+    transform: scale(0);
+    transform-origin: center;
+    transition: transform 0.4s ease, opacity 0.4s ease;
+  }
+
+  input[type="checkbox"] { display: none; }
+
+  input[type="checkbox"]:checked + label #heart-full {
+    opacity: 1;
+    transform: scale(1);
+    animation: fillGrow 0.4s ease-out;
+  }
+
+  @keyframes fillGrow {
+    0% { transform: scale(0); opacity: 0; }
+    80% { transform: scale(1.1); opacity: 0.7; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+    @keyframes fadeIn {
+    from { opacity: 0; transform: translate(-50%, -60%); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
+  }
+
+    .heart-label {
+    position: absolute;
+    top: 50%;
+    left: 52%;
+    transform: translate(-50%, -50%);
+    color: deeppink;
+    font-weight: bold;
+    font-size: 22px;
+    pointer-events: none; /* không cản click vào tim */
+  }
+
+  /* Thanh loading */
+  .cat {
+    position: absolute;
+    height: 40px;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    display: none;
+    animation: fadeIn 0.4s ease-in
+  }
+
+  .progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background-color: pink;
+    width: 0%;
+    border-radius: inherit;
+    transition: width 0.2s ease;
+  }
+
+#inputBlocker {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  z-index: 9999;
+  pointer-events: all;
+}
+
+.hidden { display: none; }
+
+.letter-box {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff0f5;
+  padding: 20px;
+  border-radius: 20px;
+  font-size: 18px;
+  text-align: center;
+  box-shadow: 0 0 10px pink;
+}
+
+#ruleBox {
+  position: fixed;
+  bottom: 20px;
+  right: 20px; /* hoặc left: 20px nếu muốn bên trái */
+  background: rgba(255, 255, 255, 0.9);
+  padding: 15px 20px;
+  border-radius: 15px;
+  box-shadow: 0 0 10px pink;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #444;
+  z-index: 1000;
+}
+
+#ruleBox button {
+  margin-top: 10px;
+  background: pink;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#ruleBox button:hover {
+  background: hotpink;
+  color: white;
+}
+
+</style>
+</head>
+<body>
+
+<div class="name-box" id="nameBox">
+  <label for="name">Nhập tên:</label>
+  <input type="text" id="name" placeholder="Tên của bạn...">
+  
+  <input type="checkbox" id="heartCheck">
+  <label for="heartCheck" aria-label="OK" style="position: relative;">
+    <svg class="heart-icon" viewBox="0 0 240 240">
+      <path class="heart-outline" d="M221.102 145.279C244.534 121.848 244.534 83.8579 
+        221.102 60.4264C197.671 36.995 159.681 36.9949 136.25 
+        60.4264L127.764 68.9116L119.279 60.4264C95.8477 
+        36.995 57.8578 36.995 34.4264 60.4264C10.9949 
+        83.8579 10.9949 121.848 34.4264 
+        145.279L48.539 159.392L122.107 232.96C122.498 
+        233.351 122.919 233.693 123.362 233.986C126.253 
+        235.894 130.111 235.73 132.835 233.492C133.037 
+        233.326 133.233 233.149 133.421 232.96L206.96 
+        159.421L221.102 145.279Z"/>
+      <path id="heart-full" d="M221.102 145.279C244.534 121.848 244.534 83.8579 
+        221.102 60.4264C197.671 36.995 159.681 36.9949 136.25 
+        60.4264L127.764 68.9116L119.279 60.4264C95.8477 
+        36.995 57.8578 36.995 34.4264 60.4264C10.9949 
+        83.8579 10.9949 121.848 34.4264 
+        145.279L48.539 159.392L122.107 232.96C122.498 
+        233.351 122.919 233.693 123.362 233.986C126.253 
+        235.894 130.111 235.73 132.835 233.492C133.037 
+        233.326 133.233 233.149 133.421 232.96L206.96 
+        159.421L221.102 145.279Z"/>
+    </svg>
+    <span class="heart-label">OK</span>
+  </label>
+  
+<div class="progress" id="progress"></div>
+  <img src="cat.gif"
+       class="cat" id="cat">
+</div>
+
+<div id="letterModal" class="hidden">
+  <div class="letter-box" id="letterBox">
+    💌 <b>Bức thư tình yêu từ trời gửi xuống!</b> 💌<br><br>
+    <span id="letterContent"></span>
+  </div>
+</div>
+
+<div id="ruleBox">
+  <b>📜 Luật chơi:</b><br>
+  🌸 Nhấn <b>OK</b> để mở thư tình 💌<br>
+  ⏳ Mỗi lá thư sẽ hiển thị trong 10 giây<br>
+  💌 Đọc hết 5 lá thư để hoàn thành trò chơi!<br>
+  <button id="closeRule">Đã hiểu 💖</button>
+</div>
+
+<script>
+const cloudImages = ["cloud1.png", "cloud2.png", "cloud3.png","UFO.png","heart.png","star.png"];
+
+const letterContents = [
+  "Nội dung thư thứ 1: Chúc bạn một ngày tuyệt vời!",
+  "Nội dung thư thứ 2: Hãy luôn mỉm cười và vui vẻ!",
+  "Nội dung thư thứ 3: Thành công luôn đến với những ai cố gắng!",
+  "Nội dung thư thứ 4: Hãy tin tưởng vào bản thân mình!",
+  "Nội dung thư thứ 5: Mỗi ngày đều là một cơ hội mới!"
+];
+
+const letterImages = [
+  "inside_letter1.png",
+  "inside_letter2.png",
+  "inside_letter3.png",
+  "inside_letter4.png",
+  "inside_letter5.png"
+];
+
+const decorationGifs = [
+  "heart_gif.gif",
+  "gif2.gif",
+  "gif3.gif",
+  "gif4.gif"
+];
+
+let currentLetter = 0;
+let gameActive = true;
+let isStunned = false;
+let isFrozen = false;
+let gamePaused = false;
+
+const CAT_NORMAL_GIF = "cat.gif";
+const CAT_STUNNED_GIF = "Gif1.png";
+
+const clouds = [];
+const letters = [];
+
+const numClouds = 15;
+const cols = 5;  // số cột mây ngang
+const rows = 3;  // số hàng mây dọc
+
+const ruleBox = document.getElementById("ruleBox");
+const closeRule = document.getElementById("closeRule");
+
+  closeRule.addEventListener("click", () => {
+    ruleBox.classList.add("hidden");
+  });
+
+  function showFinalLetter() {
+    gameActive = false;
+    letterModal.classList.remove("hidden");
+    letterContent.innerHTML =
+      "💖 Bạn đã đọc hết tất cả những lá thư tình yêu!<br> Cảm ơn bạn đã tham gia trò chơi 💌";
+    document.body.style.pointerEvents = "none";
+    document.body.style.cursor = "auto";
+  }
+
+function handleLetterCollision(letter, index) {
+  if (gamePaused) return; // tránh đọc thư nhiều lần
+  gamePaused = true;
+  console.log("💌 Đọc thư...");
+
+  disableInput(); // khóa điều khiển
+  cat.style.animationPlayState = "paused";
+
+  // Hiển thị thư theo chỉ số
+  showLetter(index);
+  letter.remove();
+
+  // Tự đóng sau 10 giây
+  setTimeout(() => {
+    const overlay = document.getElementById("letterOverlay");
+    if (overlay) overlay.remove(); // xóa khung thư nếu còn
+    enableInput(); // bật lại chuột + bàn phím
+    cat.style.animationPlayState = "running";
+    gamePaused = false;
+    console.log("🎮 Tiếp tục game!");
+  }, 10000);
+}
+
+function createCloud(top, scale, left, speed) {
+  const cloud = document.createElement("div");
+  cloud.className = "cloud";
+  cloud.style.backgroundImage = `url(${cloudImages[Math.floor(Math.random() * cloudImages.length)]})`;
+  cloud.style.top = `${top}px`;
+  cloud.style.left = `${left}px`;
+  cloud.style.width = `${200 * scale}px`;
+  cloud.style.height = `${120 * scale}px`;
+  cloud.speed = speed;
+  document.body.appendChild(cloud);
+  clouds.push(cloud);
+}
+
+// Tạo 15 đám mây
+for (let i = 0; i < numClouds; i++) {
+  // tính vị trí chia theo lưới
+  const col = i % cols;
+  const row = Math.floor(i / cols);
+
+  // khoảng cách đều nhau theo chiều ngang và dọc
+  const left = (window.innerWidth / cols) * col + Math.random() * 50; // lệch ngẫu nhiên nhẹ
+  const top = (window.innerHeight / rows) * row + Math.random() * 40;
+
+  const scale = 0.6 + Math.random() * 0.8;
+  const speed = 0.3 + Math.random() * 0.4;
+
+  createCloud(top, scale, left, speed);
+}
+
+function disableInput() {
+  const blocker = document.createElement("div");
+  blocker.id = "inputBlocker";
+  document.body.appendChild(blocker);
+}
+
+function enableInput() {
+  const blocker = document.getElementById("inputBlocker");
+  if (blocker) blocker.remove();
+}
+
+function blockKey(e) {
+  e.stopPropagation();
+  e.preventDefault();
+}
+
+function setupMouse(){
+    document.addEventListener("mousemove", e => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+    });
+}
+
+function checkCollision(a, b) {
+  const rect1 = a.getBoundingClientRect();
+  const rect2 = b.getBoundingClientRect();
+
+  // Giảm vùng va chạm của mây (b)
+  const shrink = 0.1; // 0.6 = vùng va chạm nhỏ hơn 60% kích thước thực
+  const cloudCenterX = (rect2.left + rect2.right) / 2;
+  const cloudCenterY = (rect2.top + rect2.bottom) / 2;
+  const newWidth = (rect2.width * shrink) / 2;
+  const newHeight = (rect2.height * shrink) / 2;
+
+  const cloudBox = {
+    left: cloudCenterX - newWidth,
+    right: cloudCenterX + newWidth,
+    top: cloudCenterY - newHeight,
+    bottom: cloudCenterY + newHeight
+  };
+
+  return !(
+    rect1.right < cloudBox.left ||
+    rect1.left > cloudBox.right ||
+    rect1.bottom < cloudBox.top ||
+    rect1.top > cloudBox.bottom
+  );
+}
+
+function createLetters() {
+const letterImages = [];
+
+for (let i = 0; i < 5; i++) {
+  const letter = document.createElement("img");
+  letter.src = "letter.png"; // ảnh bìa lá thư
+  letter.style.width = "80px";
+  letter.style.height = "100px";
+  letter.style.cursor = "pointer";
+  letter.style.position = "absolute";
+  // khởi tạo vị trí ngẫu nhiên từ trái sang (giống mây)
+  letter.style.left = `${-100 + i*100}px`;
+  letter.style.top = `${Math.random() * 80}vh`;
+  letter.style.transition = "left 1s linear, top 1s linear";
+  document.body.appendChild(letter);
+  letters.push(letter);
+
+
+  // Hoạt ảnh bay ngang như mây
+  let speed = 0.2 + Math.random() * 0.3;
+  let pos = parseFloat(letter.style.left);
+  setInterval(() => {
+    pos += speed;
+    if (pos > window.innerWidth) pos = -100; // quay lại từ trái
+    letter.style.left = pos + "px";
+  }, 20);
+
+  // Click vào lá thư
+
+}
+
+  // Animation di chuyển
+  function moveLetters() {
+    letters.forEach((letter,i)=>{
+        let left = parseFloat(letter.style.left);
+        left += letter.speed;
+        if(left > window.innerWidth) left = -100;
+        letter.style.left = left + "px";
+
+        // Va chạm mèo - thư
+          if (checkCollision(cat, letter)) {
+            handleLetterCollision(letter, i); // truyền index thư
+          }
+            });
+            requestAnimationFrame(moveLetters);
+          }
+  moveLetters();
+}
+
+
+
+
+const heartCheck = document.getElementById("heartCheck");
+const nameBox = document.getElementById("nameBox");
+const progress = document.getElementById("progress");
+const cat = document.getElementById("cat");
+const heartFull = document.getElementById("heart-full");
+const letterContent = document.getElementById("letterContent");
+// Hàm di chuyển mây
+function moveClouds() {
+    clouds.forEach(cloud=>{
+        let left = parseFloat(cloud.style.left);
+        left += cloud.speed;
+        if(left > window.innerWidth) left = -200;
+        cloud.style.left = left + "px";
+
+        // Va chạm mèo - mây
+     if (!isStunned && checkCollision(cat, cloud)) {
+      console.log("💥 Va chạm với mây!");
+      isStunned = true;
+      isFrozen = true; // 🧊 dừng di chuyển mèo
+      cat.src = CAT_STUNNED_GIF;
+
+      setTimeout(() => {
+        isStunned = false;
+        isFrozen = false; // 🐾 cho phép di chuyển lại
+        cat.src = CAT_NORMAL_GIF;
+      }, 1000);
+    }
+  });
+
+  requestAnimationFrame(moveClouds);
+}
+
+moveClouds()  
+
+heartCheck.addEventListener("change", () => {
+  console.log("❤️ Sự kiện tim đã bấm:", heartCheck.checked);
+  if (heartCheck.checked) {
+    // Hiệu ứng đầy tim
+    heartFull.style.opacity = 1;
+    heartFull.style.transform = "scale(1)";
+    heartFull.style.animation = "fillGrow 0.4s ease-out";
+
+    setTimeout(() => {
+      // Biến khung nhập tên thành thanh load
+      nameBox.style.width = "300px";
+      nameBox.style.height = "25px";
+      nameBox.style.borderRadius = "20px";
+      nameBox.style.padding = "0";
+      nameBox.style.justifyContent = "flex-start";
+      nameBox.querySelectorAll("label, input").forEach(el => el.style.display = "none");
+
+      // Hiển thị thanh và mèo
+      progress.style.width = "0%";
+      progress.style.display = "block";
+      cat.style.display = "block";
+
+      // Load thanh + mèo đi cùng
+        let percent = 0;
+        const load = setInterval(() => {
+        if (percent <= 100) {
+            percent++;
+            progress.style.width = percent + "%";
+            cat.style.left = `calc(${percent}% - 40px)`; // mèo đi cùng thanh
+        } else {
+            clearInterval(load);
+
+            // Lưu vị trí mèo cuối
+        document.body.appendChild(cat);
+          
+          // 2. Ẩn hoàn toàn nameBox đi
+          nameBox.style.display = "none";
+          
+          // 3. Bật điều khiển chuột cho mèo
+          setupMouse();
+          smoothMoveCat();
+          
+          // 4. Tạo thư
+          createLetters();
+
+          }
+    }, 50);
+    }, 500); // chờ tim đầy
+  }
+});
+
+
+
+const lettersContainer = document.createElement("div");
+lettersContainer.style.position = "absolute";
+lettersContainer.style.top = "50%";
+lettersContainer.style.left = "50%";
+lettersContainer.style.transform = "translate(-50%, -50%)";
+lettersContainer.style.display = "flex";
+lettersContainer.style.gap = "20px";
+document.body.appendChild(lettersContainer);
+
+// Tạo 5 bức thư
+let targetX = 0, targetY = 0;
+
+document.addEventListener("mousemove", e => {
+  if (isFrozen) return; // 🚫 mèo bị choáng thì không di chuyển
+  targetX = e.clientX - cat.offsetWidth / 2;
+  targetY = e.clientY - cat.offsetHeight / 2;
+});
+
+function smoothMoveCat() {
+  
+  const currentX = parseFloat(cat.style.left) || 0;
+  const currentY = parseFloat(cat.style.top) || 0;
+
+  // Di chuyển dần đến vị trí chuột
+  cat.style.left = currentX + (targetX - currentX) * 0.1 + "px";
+  cat.style.top = currentY + (targetY - currentY) * 0.1 + "px";
+
+  requestAnimationFrame(smoothMoveCat);
+}
+
+
+  // Phần code xử lý click vào lá thư không thay đổi...
+
+
+
+
+function showLetter(index) {
+
+  if (!gameActive) return;
+
+  if (currentLetter < letterContents.length) {
+    currentLetter++;
+
+  let oldOverlay = document.getElementById("letterOverlay");
+  if (oldOverlay) oldOverlay.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "letterOverlay";
+  overlay.style.position = "fixed";
+  overlay.style.top = "0";
+  overlay.style.left = "0";
+  overlay.style.width = "100%";
+  overlay.style.height = "100%";
+  overlay.style.background = "rgba(0,0,0,0.5)";
+  overlay.style.display = "flex";
+  overlay.style.justifyContent = "center";
+  overlay.style.alignItems = "center";
+  overlay.style.zIndex = "1000";
+  document.body.appendChild(overlay);
+
+  const letterCenter = document.createElement("div");
+  letterCenter.style.position = "relative";
+  letterCenter.style.width = "400px";
+  letterCenter.style.height = "500px";
+  letterCenter.style.backgroundImage = `url('${letterImages[index]}')`;
+  letterCenter.style.backgroundSize = "contain";
+  letterCenter.style.backgroundRepeat = "no-repeat";
+  letterCenter.style.backgroundPosition = "center";
+  letterCenter.style.display = "flex";
+  letterCenter.style.flexDirection = "column";
+  letterCenter.style.justifyContent = "flex-end";
+  letterCenter.style.padding = "20px";
+  letterCenter.style.boxSizing = "border-box";
+  letterCenter.style.color = "black";
+  letterCenter.style.fontSize = "18px";
+  letterCenter.style.fontFamily = "Segoe UI, sans-serif";
+  overlay.appendChild(letterCenter);
+
+const contentEl = document.createElement("div");
+contentEl.style.position = "absolute";
+contentEl.style.top = "50%";
+contentEl.style.left = "50%";
+contentEl.style.transform = "translate(-50%, -50%)"; // căn giữa
+contentEl.style.color = "black";
+contentEl.style.fontSize = "18px";
+contentEl.style.fontFamily = "Segoe UI, sans-serif";
+contentEl.style.textAlign = "center"; // căn giữa theo chiều ngang
+contentEl.style.width = "250px"; // ràng buộc độ rộng dòng
+contentEl.style.wordWrap = "break-word"; // tự xuống dòng khi dài
+contentEl.style.lineHeight = "1.5"; // tăng khoảng cách dòng
+
+    letterCenter.appendChild(contentEl);
+
+  const text = letterContents[index];
+  let i = 0;
+  const typing = setInterval(() => {
+    if (i < text.length) {
+      contentEl.innerHTML += text[i];
+      i++;
+    } else {
+      clearInterval(typing);
+    }
+  }, 50);
+
+  // Thêm GIF trang trí ngẫu nhiên
+  for (let j = 0; j < 6; j++) {
+    const gif = document.createElement("img");
+    // Chọn GIF ngẫu nhiên từ mảng
+    const gifFile = decorationGifs[Math.floor(Math.random() * decorationGifs.length)];
+    gif.src = gifFile;
+    gif.style.position = "absolute";
+    const angle = Math.random() * 2 * Math.PI;
+    const radius = 220 + Math.random() * 50;
+    gif.style.left = `calc(50% + ${Math.cos(angle)*radius}px - 20px)`;
+    gif.style.top = `calc(50% + ${Math.sin(angle)*radius}px - 20px)`;
+    gif.style.width = "100px";
+    gif.style.height = "100px";
+    gif.style.zIndex = "1001";
+    overlay.appendChild(gif);
+  }
+          if (currentLetter === letterContents.length) {
+          setTimeout(showFinalLetter, 500);
+        }
+}
+}
+</script>
+</body>
+</html>
